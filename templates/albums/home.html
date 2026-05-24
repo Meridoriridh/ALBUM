@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}WanderShots — Explore{% endblock %}
+{% block content %}
+
+{% if not search_query and not request.user.is_authenticated %}
+<div style="display:grid;grid-template-columns:3fr 2fr;gap:2.5rem;align-items:center;padding:3.5rem 0;margin-bottom:2rem;border-bottom:2px solid var(--border);">
+  <div>
+    <p style="font-size:0.8rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent2);font-weight:700;margin-bottom:1rem;">📍 Explore the world through photos</p>
+    <h1 style="font-family:'Libre Baskerville',serif;font-size:clamp(2.2rem,5vw,3.5rem);font-weight:700;line-height:1.15;margin-bottom:1.25rem;">
+      Your adventures,<br><em style="color:var(--accent);">beautifully shared.</em>
+    </h1>
+    <p style="color:var(--text-muted);max-width:460px;font-size:1rem;line-height:1.7;margin-bottom:2rem;">
+      WanderShots is the home for travel photographers and adventurers who want to tell their story through stunning photo albums.
+    </p>
+    <div class="flex gap-2 items-center">
+      <a href="{% url 'accounts:register' %}" class="btn btn-primary">Start your journey 🌍</a>
+      <a href="{% url 'accounts:login' %}" class="btn btn-ghost">Sign in</a>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+    <div style="background:linear-gradient(135deg,#b7e4c7,#74c69d);border-radius:var(--radius-lg);aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:3rem;">🏔️</div>
+    <div style="background:linear-gradient(135deg,#95d5b2,#52b788);border-radius:var(--radius-lg);aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:3rem;margin-top:1.5rem;">🏖️</div>
+    <div style="background:linear-gradient(135deg,#74c69d,#40916c);border-radius:var(--radius-lg);aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:3rem;">🌲</div>
+    <div style="background:linear-gradient(135deg,#52b788,#2d6a4f);border-radius:var(--radius-lg);aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:3rem;margin-top:-1.5rem;">🌅</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">
+      {% if search_query %}Results: "{{ search_query }}"
+      {% elif request.user.is_authenticated %}My Journeys
+      {% else %}Explore Journeys{% endif %}
+    </h2>
+    <p class="page-subtitle">{{ page_obj.paginator.count }} album{{ page_obj.paginator.count|pluralize }} from around the world</p>
+  </div>
+  {% if request.user.is_authenticated %}
+    <a href="{% url 'albums:album-create' %}" class="btn btn-primary">+ New Journey</a>
+  {% endif %}
+</div>
+
+{% if albums %}
+  <div class="album-grid">
+    {% for album in albums %}
+    <a href="{% url 'albums:album-detail' album.pk %}" class="album-card">
+      {% if album.cover %}
+        <img class="album-cover" src="{{ album.cover.url }}" alt="{{ album.title }}" loading="lazy">
+      {% else %}
+        <div class="album-cover-placeholder">🌍</div>
+      {% endif %}
+      <div class="album-info">
+        <div class="album-title">{{ album.title }}</div>
+        <div class="album-meta">
+          <span>📷 {{ album.photo_count }} shot{{ album.photo_count|pluralize }}</span>
+          <span class="badge {% if album.visibility == 'public' %}badge-green{% else %}badge-gray{% endif %}">{{ album.visibility|capfirst }}</span>
+          {% if album.owner == request.user %}<span class="badge badge-gold">Mine</span>{% endif %}
+        </div>
+        <div class="album-meta mt-1">by {{ album.owner.username }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="flex gap-1 items-center" style="justify-content:center;margin-top:2rem;">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-ghost btn-sm">← Back</a>{% endif %}
+    <span class="text-muted" style="font-size:0.85rem;">Stop {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-ghost btn-sm">Onward →</a>{% endif %}
+  </div>
+  {% endif %}
+
+{% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">🧭</div>
+    <h3>{% if search_query %}No journeys found{% else %}No albums yet{% endif %}</h3>
+    <p class="mt-1">{% if request.user.is_authenticated and not search_query %}Document your first adventure!{% endif %}</p>
+    {% if request.user.is_authenticated and not search_query %}
+      <a href="{% url 'albums:album-create' %}" class="btn btn-primary mt-3">Start a Journey</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}
